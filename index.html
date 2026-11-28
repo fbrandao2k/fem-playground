@@ -4,8 +4,9 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>FEM Playground &amp; 2D Plane-Stress Q4 Studio</title>
-    <script type="module" crossorigin src="./assets/index-C1fJ8E5Z.js"></script>
+    <script type="module" crossorigin src="./assets/index-C1fJ8E5Z.js?v=2"></script>
     <link rel="stylesheet" crossorigin href="./assets/index-C_KXNk6m.css">
+    <link rel="stylesheet" href="./assets/learning.css">
   </head>
   <body>
     <div id="app-root">
@@ -116,7 +117,7 @@
           <!-- CHALLENGES TAB CONTENT -->
           <div id="challenges-pane" class="sidebar-pane">
             <section class="card">
-              <div class="card-title">Select Learning Challenge</div>
+              <label for="ch-selector" class="card-title">Select Learning Challenge</label>
               <select id="ch-selector" class="full-select"></select>
               <div class="progress-row">
                 <span id="ch-progress-label" class="progress-stats">Stars: 0/36 &#9733; | Passed: 0/12 | Total: 0/1200 pts</span>
@@ -155,15 +156,15 @@
               <div id="ch-budget-label" class="budget-readout"></div>
             </section>
 
-            <section class="card">
+            <section class="card challenge-action-card">
               <div class="card-title">Step 3 &amp; 4 — Solve, Inspect, Explain &amp; Score</div>
               <button id="ch-inspect-btn" class="btn btn-primary full-width">1. Solve &amp; Inspect FEM Field</button>
-              <div class="field-stack" style="margin-top:8px">
+              <div class="field-stack challenge-explanation hidden">
                 <label id="explain-label" for="explain-select"></label>
                 <select id="explain-select" class="full-select"></select>
               </div>
-              <div class="btn-row-2" style="margin-top:8px">
-                <button id="ch-submit-btn" class="btn btn-success">2. Submit &amp; Score</button>
+              <div class="btn-row-2 challenge-submit-row">
+                <button id="ch-submit-btn" class="btn btn-success" disabled>2. Submit &amp; Score</button>
                 <button id="ch-reset-btn" class="btn btn-secondary">Reset Level</button>
               </div>
             </section>
@@ -188,10 +189,10 @@
                 <option value="mesh_only">Mesh &amp; Boundary Conditions Only</option>
               </select>
             </div>
-            <div class="toolbar-group">
+            <div class="toolbar-group deform-toolbar">
               <label for="deform-scale-slider"><b>Deform Scale:</b></label>
               <input id="deform-scale-slider" type="range" min="0" max="400" step="5" value="50" />
-              <input id="deform-scale-input" type="number" min="0" max="2000" step="5" value="50" class="scale-num" />
+              <input id="deform-scale-input" type="number" min="0" max="2000" step="5" value="50" class="scale-num" aria-label="Deformation scale multiplier" />
               <span id="deform-scale-note" class="scale-note">50x (display only)</span>
             </div>
             <div class="toolbar-checks">
@@ -202,16 +203,20 @@
           </div>
 
           <!-- Plot Canvas Area -->
-          <div id="plots-split" class="plots-split">
+          <div id="plots-split" class="plots-split" tabindex="-1" role="group" aria-label="Model visualization">
             <div class="plot-card card">
               <div id="sandbox-plot-tabs" class="plot-subtabs hidden">
                 <button id="subtab-field-btn" class="subtab active">2D FEM Field &amp; Mesh</button>
                 <button id="subtab-conv-btn" class="subtab">Convergence Study (10x1..160x16)</button>
               </div>
               <div class="canvas-holder">
-                <canvas id="main-scene-canvas"></canvas>
+                <canvas id="main-scene-canvas" role="img" aria-label="Finite element model and result plot"></canvas>
                 <canvas id="sandbox-conv-canvas" class="hidden"></canvas>
               </div>
+              <p id="ch1-stress-key" class="stress-key hidden">
+                <span class="stress-tension">Tension (+)</span>
+                <span class="stress-compression">Compression (−)</span>
+              </p>
             </div>
 
             <div id="aux-plot-card" class="plot-card card hidden">
@@ -222,31 +227,32 @@
           </div>
 
           <!-- Status Banner & Engineering Readout / Coaching Feedback -->
-          <div class="readout-card card">
-            <div id="status-banner" class="status-banner">Ready.</div>
+          <div id="challenge-results" class="readout-card card" tabindex="-1" role="group" aria-label="Model status and feedback">
+            <div id="status-banner" class="status-banner" role="status">Ready.</div>
             <div id="sandbox-summary" class="sandbox-summary hidden">
               <div id="sb-disp-line"></div>
               <div id="sb-equil-line"></div>
               <div id="sb-diag-line"></div>
             </div>
             <div id="challenge-feedback" class="challenge-feedback"></div>
+            <button id="ch1-continue-explanation" type="button" class="btn btn-primary hidden">Continue to explanation</button>
           </div>
         </section>
       </main>
     </div>
 
     <!-- Intro Animation Player Modal -->
-    <div id="intro-modal-overlay" class="modal-overlay hidden" role="dialog" aria-modal="true">
+    <div id="intro-modal-overlay" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="intro-challenge-title">
       <div class="modal-window intro-modal">
         <div class="modal-topbar">
           <span id="intro-challenge-title" class="modal-title">Concept Intro</span>
           <button id="intro-skip-btn" class="btn btn-small">Skip intro</button>
         </div>
-        <div id="intro-step-header" class="intro-step-header"></div>
+        <div id="intro-step-header" class="intro-step-header" tabindex="-1"></div>
         <div class="intro-canvas-wrap">
           <canvas id="intro-canvas"></canvas>
         </div>
-        <div id="intro-caption" class="intro-caption"></div>
+        <div id="intro-caption" class="intro-caption" aria-live="polite" aria-atomic="true"></div>
         <div class="intro-controls">
           <button id="intro-back-btn" class="btn btn-secondary">&lt; Back</button>
           <button id="intro-replay-btn" class="btn btn-secondary" title="Play this step again (R)">Replay</button>
