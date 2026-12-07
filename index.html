@@ -4,8 +4,8 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>FEM Playground &amp; 2D Plane-Stress Q4 Studio</title>
-    <script type="module" crossorigin src="./assets/index-C1fJ8E5Z.js"></script>
-    <link rel="stylesheet" crossorigin href="./assets/index-C_KXNk6m.css">
+    <script type="module" crossorigin src="./assets/index-DKUhmmM0.js"></script>
+    <link rel="stylesheet" crossorigin href="./assets/index-959cUfBn.css">
   </head>
   <body>
     <div id="app-root">
@@ -24,6 +24,7 @@
           <button id="help-btn" class="btn btn-help" title="What the symbols, units and plot markers mean, plus tips for this challenge">
             Help &amp; Symbols
           </button>
+          <button type="button" id="text-size-btn" class="btn btn-mode text-size-toggle" aria-pressed="false">Larger text</button>
           <button id="handoff-sandbox-btn" class="btn btn-handoff" title="Transfer this challenge's geometry, material, mesh &amp; load into Engineering Sandbox">
             Open in Sandbox
           </button>
@@ -105,8 +106,8 @@
               <div class="card-title">Simulation &amp; Export</div>
               <div class="btn-stack">
                 <button id="sb-solve-btn" class="btn btn-primary">Solve Model</button>
-                <div class="btn-row-2">
-                  <button id="sb-conv-btn" class="btn btn-secondary">Run Convergence (10x1..160x16)</button>
+                <div class="btn-row-2 sandbox-action-row">
+                  <button id="sb-conv-btn" class="btn btn-secondary">Run Convergence (10×1 to 160×16)</button>
                   <button id="sb-export-btn" class="btn btn-secondary">Export CSV &amp; JSON</button>
                 </div>
               </div>
@@ -116,7 +117,7 @@
           <!-- CHALLENGES TAB CONTENT -->
           <div id="challenges-pane" class="sidebar-pane">
             <section class="card">
-              <div class="card-title">Select Learning Challenge</div>
+              <label for="ch-selector" class="card-title">Select Learning Challenge</label>
               <select id="ch-selector" class="full-select"></select>
               <div class="progress-row">
                 <span id="ch-progress-label" class="progress-stats">Stars: 0/36 &#9733; | Passed: 0/12 | Total: 0/1200 pts</span>
@@ -152,20 +153,144 @@
             <section class="card">
               <div class="card-title">Step 2 — Configure Model / Measurements</div>
               <div id="ch-step2-controls" class="step2-container"></div>
+              <div id="ch8-assessment" class="budget-readout hidden">
+                <div><strong>Minimum Jacobian ratio</strong> <span id="ch8-quality"></span></div>
+                <div><strong>Tip deflection error</strong> <span id="ch8-accuracy"></span></div>
+              </div>
               <div id="ch-budget-label" class="budget-readout"></div>
+              <details id="ch2-mesh-tip" class="idea-box hidden">
+                <summary>Why mesh shape and tip deflection matter</summary>
+                <div class="idea-text">
+                  <p><strong>Shear locking.</strong> Long four-node elements can introduce extra shear strain when the beam bends. The solver resists that strain, making the beam appear too stiff. Shorter elements along the beam reduce this error.</p>
+                  <p><strong>Tip deflection.</strong> We compare the average vertical movement of the loaded edge. It settles as the mesh is refined. The peak stress at the idealized clamp corner can keep rising as the elements get smaller.</p>
+                </div>
+              </details>
             </section>
 
-            <section class="card">
+            <section class="card challenge-action-card">
               <div class="card-title">Step 3 &amp; 4 — Solve, Inspect, Explain &amp; Score</div>
               <button id="ch-inspect-btn" class="btn btn-primary full-width">1. Solve &amp; Inspect FEM Field</button>
-              <div class="field-stack" style="margin-top:8px">
+              <div class="field-stack challenge-explanation hidden">
                 <label id="explain-label" for="explain-select"></label>
                 <select id="explain-select" class="full-select"></select>
               </div>
-              <div class="btn-row-2" style="margin-top:8px">
-                <button id="ch-submit-btn" class="btn btn-success">2. Submit &amp; Score</button>
+              <div class="btn-row-2 challenge-submit-row">
+                <button id="ch-submit-btn" class="btn btn-success" disabled>2. Submit &amp; Score</button>
                 <button id="ch-reset-btn" class="btn btn-secondary">Reset Level</button>
               </div>
+            </section>
+
+            <section id="ch12-signoff" class="card hidden" aria-labelledby="ch12-signoff-title">
+              <table class="challenge-results-table">
+                <caption id="ch12-signoff-title">Sign-off checks</caption>
+                <thead>
+                  <tr><th scope="col">Check</th><th scope="col">Result</th><th scope="col">Target</th></tr>
+                </thead>
+                <tbody aria-live="polite">
+                  <tr>
+                    <th scope="row">Applied force F<sub>y</sub></th>
+                    <td id="ch12-force">—</td>
+                    <td id="ch12-force-target">—</td>
+                  </tr>
+                  <tr>
+                    <th scope="row">Tip deflection |u<sub>y</sub>|</th>
+                    <td id="ch12-tip">—</td>
+                    <td id="ch12-tip-limit">—</td>
+                  </tr>
+                  <tr>
+                    <th scope="row">Est. root |σ<sub>xx</sub>|</th>
+                    <td id="ch12-root">—</td>
+                    <td id="ch12-root-limit">—</td>
+                  </tr>
+                  <tr>
+                    <th scope="row">Mesh difference</th>
+                    <td id="ch12-agreement">—</td>
+                    <td id="ch12-agreement-limit">≤ 2%</td>
+                  </tr>
+                </tbody>
+              </table>
+              <p id="ch12-root-estimation" class="idea-text"></p>
+              <dl class="signoff-readings" aria-live="polite">
+                <div><dt>Second-finest σ<sub>xx</sub></dt><dd id="ch12-coarser">—</dd></div>
+                <div><dt>Finest σ<sub>xx</sub></dt><dd id="ch12-finer">—</dd></div>
+                <div><dt>Hand check M·c/I</dt><dd id="ch12-hand">—</dd></div>
+                <div><dt>Section mass</dt><dd id="ch12-mass">—</dd></div>
+              </dl>
+            </section>
+
+            <section id="ch4-results" class="card hidden">
+              <table class="challenge-results-table">
+                <caption>Experiment Results</caption>
+                <thead>
+                  <tr><th scope="col">Measurement</th><th scope="col">Measured</th><th scope="col">Target</th></tr>
+                </thead>
+                <tbody aria-live="polite">
+                  <tr>
+                    <th scope="row">A · Deflection ratio u₂/u₁</th>
+                    <td id="ch4-result-a"></td>
+                    <td id="ch4-target-a"></td>
+                  </tr>
+                  <tr>
+                    <th scope="row">B · Lateral strain ε<sub>y</sub></th>
+                    <td id="ch4-result-b"></td>
+                    <td id="ch4-target-b"></td>
+                  </tr>
+                </tbody>
+              </table>
+            </section>
+
+            <section id="ch6-comparison" class="card hidden">
+              <table class="challenge-results-table" aria-describedby="ch6-comparison-note">
+                <caption>Load Scale Comparison</caption>
+                <thead>
+                  <tr><th scope="col">Scale</th><th scope="col">Applied force (N)</th><th scope="col">Tip deflection (mm)</th></tr>
+                </thead>
+                <tbody aria-live="polite">
+                  <tr>
+                    <th scope="row">+1×</th>
+                    <td id="ch6-force-one"></td>
+                    <td id="ch6-trial-one"></td>
+                  </tr>
+                  <tr>
+                    <th scope="row">−2×</th>
+                    <td id="ch6-force-minus-two"></td>
+                    <td id="ch6-trial-minus-two"></td>
+                  </tr>
+                </tbody>
+              </table>
+              <p id="ch6-comparison-note" class="idea-text">Both solves use the selected mesh and load form. Keep that load value fixed while changing the scale.</p>
+            </section>
+
+            <section id="ch10-comparison" class="card hidden">
+              <table class="challenge-results-table">
+                <caption>Set 1 Support Trials</caption>
+                <thead>
+                  <tr>
+                    <th scope="col">Supports</th>
+                    <th scope="col">Midspan u<sub>y</sub> (mm)</th>
+                    <th scope="col">B R<sub>x</sub> (kN)</th>
+                    <th scope="col">B u<sub>x</sub> (mm)</th>
+                  </tr>
+                </thead>
+                <tbody id="ch10-comparison-rows"></tbody>
+              </table>
+              <p class="idea-text">A negative midspan reading means the beam sagged. The force and movement at B are horizontal.</p>
+            </section>
+
+            <section id="ch3-trials" class="card hidden">
+              <table class="challenge-results-table" aria-describedby="ch3-trial-note">
+                <caption>Solved Designs</caption>
+                <thead>
+                  <tr>
+                    <th scope="col">Height (mm)</th>
+                    <th scope="col">Thickness (mm)</th>
+                    <th scope="col">Mass (kg)</th>
+                    <th scope="col">Tip defl. (mm)</th>
+                  </tr>
+                </thead>
+                <tbody id="ch3-trial-rows"></tbody>
+              </table>
+              <p id="ch3-trial-note" class="idea-text">Tip deflection is the magnitude of the mean vertical displacement at the loaded edge. These values come from your Q4 solves. Scoring also checks the Q9 reference.</p>
             </section>
           </div>
         </aside>
@@ -188,10 +313,10 @@
                 <option value="mesh_only">Mesh &amp; Boundary Conditions Only</option>
               </select>
             </div>
-            <div class="toolbar-group">
+            <div class="toolbar-group deform-toolbar">
               <label for="deform-scale-slider"><b>Deform Scale:</b></label>
               <input id="deform-scale-slider" type="range" min="0" max="400" step="5" value="50" />
-              <input id="deform-scale-input" type="number" min="0" max="2000" step="5" value="50" class="scale-num" />
+              <input id="deform-scale-input" type="number" min="0" max="2000" step="5" value="50" class="scale-num" aria-label="Deformation scale multiplier" />
               <span id="deform-scale-note" class="scale-note">50x (display only)</span>
             </div>
             <div class="toolbar-checks">
@@ -202,16 +327,20 @@
           </div>
 
           <!-- Plot Canvas Area -->
-          <div id="plots-split" class="plots-split">
+          <div id="plots-split" class="plots-split" tabindex="-1" role="group" aria-label="Model visualization">
             <div class="plot-card card">
               <div id="sandbox-plot-tabs" class="plot-subtabs hidden">
                 <button id="subtab-field-btn" class="subtab active">2D FEM Field &amp; Mesh</button>
                 <button id="subtab-conv-btn" class="subtab">Convergence Study (10x1..160x16)</button>
               </div>
               <div class="canvas-holder">
-                <canvas id="main-scene-canvas"></canvas>
+                <canvas id="main-scene-canvas" role="img" aria-label="Finite element model and result plot"></canvas>
                 <canvas id="sandbox-conv-canvas" class="hidden"></canvas>
               </div>
+              <p id="ch1-stress-key" class="stress-key hidden">
+                <span class="stress-tension">Tension (+)</span>
+                <span class="stress-compression">Compression (−)</span>
+              </p>
             </div>
 
             <div id="aux-plot-card" class="plot-card card hidden">
@@ -222,31 +351,36 @@
           </div>
 
           <!-- Status Banner & Engineering Readout / Coaching Feedback -->
-          <div class="readout-card card">
-            <div id="status-banner" class="status-banner">Ready.</div>
+          <div id="challenge-results" class="readout-card card" tabindex="-1" role="group" aria-label="Model status and feedback">
+            <div id="status-banner" class="status-banner" role="status">Ready.</div>
             <div id="sandbox-summary" class="sandbox-summary hidden">
               <div id="sb-disp-line"></div>
               <div id="sb-equil-line"></div>
               <div id="sb-diag-line"></div>
             </div>
             <div id="challenge-feedback" class="challenge-feedback"></div>
+            <button id="ch1-continue-explanation" type="button" class="btn btn-primary hidden">Continue to explanation</button>
           </div>
         </section>
       </main>
+      <div id="plot-result-tooltip" class="plot-result-tooltip hidden" role="tooltip"></div>
     </div>
 
     <!-- Intro Animation Player Modal -->
-    <div id="intro-modal-overlay" class="modal-overlay hidden" role="dialog" aria-modal="true">
+    <div id="intro-modal-overlay" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="intro-challenge-title">
       <div class="modal-window intro-modal">
         <div class="modal-topbar">
           <span id="intro-challenge-title" class="modal-title">Concept Intro</span>
-          <button id="intro-skip-btn" class="btn btn-small">Skip intro</button>
+          <div class="intro-header-actions">
+            <button type="button" id="intro-text-size-btn" class="btn btn-small text-size-toggle" aria-pressed="false">Larger text</button>
+            <button id="intro-skip-btn" class="btn btn-small">Skip intro</button>
+          </div>
         </div>
-        <div id="intro-step-header" class="intro-step-header"></div>
+        <div id="intro-step-header" class="intro-step-header" tabindex="-1"></div>
         <div class="intro-canvas-wrap">
           <canvas id="intro-canvas"></canvas>
         </div>
-        <div id="intro-caption" class="intro-caption"></div>
+        <div id="intro-caption" class="intro-caption" aria-live="polite" aria-atomic="true"></div>
         <div class="intro-controls">
           <button id="intro-back-btn" class="btn btn-secondary">&lt; Back</button>
           <button id="intro-replay-btn" class="btn btn-secondary" title="Play this step again (R)">Replay</button>
