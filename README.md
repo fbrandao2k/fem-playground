@@ -58,6 +58,26 @@ Finite element software makes it easy to generate colorful stress contours witho
 - **Diagnostics & Kinematics:** Direct skyline Cholesky factorization, `1`-norm condition-number estimation `condest(Kff)`, element Jacobian & skew quality metrics, and `3×3` SVD nullspace analysis for rigid-body mechanisms.
 - **Cross-Verified Accuracy:** Verified to `< 10⁻¹⁰` relative agreement against the reference **MATLAB R2026b** implementation across structured meshes (`10×1` to `160×16`), Iron's irregular-quadrilateral patch test, Euler–Bernoulli / Timoshenko beam theory, and `200×20` biquadratic `Q9` continuum benchmarks.
 
+### Verification Example: Cantilever Tip Deflection
+
+This is the Sandbox's **Verified Cantilever** preset, so you can reproduce every row in the live app.
+
+- **Model:** `L = 2 m`, `H = 0.2 m`, `t = 0.02 m`, `E = 70 GPa`, `ν = 0.3`, plane stress.
+- **Supports:** fixed wall on the left edge (`ux = uy = 0` at `x = 0`).
+- **Load:** total `Fy = −1000 N` applied as a uniform shear traction on the right edge, integrated with consistent 2-point Gauss quadrature.
+- **Quantity:** mean right-edge deflection, `(1/H)·∫ uy(L, y) dy`, shown downward in mm.
+
+| Method | Tip deflection (mm) | Difference vs. Q9 reference |
+| :--- | ---: | ---: |
+| Euler–Bernoulli, `P·L³ / 3EI` | 2.857 | — |
+| Timoshenko, `+ P·L / κGA` (`κ = 5/6`) | 2.879 | — |
+| Q9 reference, `200×20` biquadratic mesh | 2.874 | — |
+| FEM Playground, Q4 `160×16` | 2.868 | 0.21% |
+| FEM Playground, Q4 `40×4` (preset default) | 2.786 | 3.06% |
+| FEM Playground, Q4 `10×1` | 1.940 | 32.5% |
+
+The fine `160×16` mesh lands within 0.21% of the Q9 reference, between the two beam theories. The coarse `10×1` mesh is 32.5% too stiff because standard `2×2`-integrated Q4 elements suffer from shear locking in bending, which is the lesson of Challenge 2. To reproduce a row, open the Sandbox, pick **Verified Cantilever**, set `nx` and `ny`, and click **Solve Model**, or click **Run Convergence** to sweep all meshes at once.
+
 ---
 
 ## Platform Roadmap
